@@ -1,0 +1,10 @@
+# Keep real domain data out of source control.
+*.json
+!sample-report.json
+*.csv
+*.log
+*.clixml
+*.pfx
+*.csv.gz
+reports/
+.env*

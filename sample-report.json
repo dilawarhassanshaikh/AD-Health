@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "source": "synthetic",
+  "domain": "corp.example.test",
+  "capturedAt": "2026-12-18T09:30:00Z",
+  "inactiveDays": 90,
+  "scope": "Single domain · 2 controllers · 1 workstation OU",
+  "checks": [
+    {"key":"replication","status":"review","summary":"One of two controllers reported a replication failure.","rows":[
+      {"subject":"DC-02 · Replication failure","detail":"Partner DC-01; result 1722; 3 failures.","action":"Check the partner’s connection and Directory Service logs."},
+      {"subject":"DC-01 · No failure returned","detail":"No current failure was reported by this query.","action":"Keep as baseline evidence; not a full replication health verdict."}
+    ]},
+    {"key":"dns","status":"pass","summary":"Both controllers appear in the selected resolver’s LDAP locator record.","rows":[
+      {"subject":"DC-01 · LDAP locator","detail":"Returned by the selected AD DNS resolver.","action":"No mismatch seen. A record alone does not prove service reachability."},
+      {"subject":"DC-02 · LDAP locator","detail":"Returned by the selected AD DNS resolver.","action":"No mismatch seen from this resolver."}
+    ]},
+    {"key":"computers","status":"review","summary":"Two enabled computer accounts meet the 90-day review threshold.","rows":[
+      {"subject":"WS-FIN-027 · Activity review","detail":"Replicated last sign-in: 2026-08-21.","action":"Check device ownership and recent activity before proposing cleanup."},
+      {"subject":"WS-OPS-014 · Missing sign-in stamp","detail":"Created before the review threshold; no replicated last sign-in was recorded.","action":"Confirm this is not a reserved build or offline workload."}
+    ]}
+  ]
+}

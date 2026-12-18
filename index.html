@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
+<title>AD DS Health Toolkit | Report Viewer</title>
+<style>
+:root{--ink:#102333;--muted:#536875;--paper:#f3f6f7;--line:#dbe4e7;--white:#fff;--night:#102635;--cyan:#7fe7d4;--green:#055749;--amber:#754000}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.52 system-ui,sans-serif}button,input{font:inherit}button,.upload{cursor:pointer}button:focus-visible,.upload:focus-within{outline:3px solid #007967;outline-offset:3px}a{color:inherit}p,h1,h2,h3{margin:0}
+.shell{width:min(1120px,calc(100% - 48px));margin:auto}.hero{background:radial-gradient(ellipse at 87% 12%,#194c53 0%,transparent 51%),var(--night);color:white;padding:27px 0 39px}.mast{display:flex;gap:12px;align-items:center;margin-bottom:27px;font-size:.82rem;letter-spacing:.1em;font-weight:750;text-transform:uppercase}.mark{color:var(--cyan);font-size:1.2rem}.hero h1{font-size:clamp(2.2rem,5.4vw,4rem);line-height:1.05;letter-spacing:-.048em}.hero p{color:#d2e2e8;max-width:620px;margin-top:15px}.meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 15px;margin-top:22px;font-size:.86rem;color:#e0edef}.badge{border:1px solid #60b6aa;color:#b4ffef;border-radius:99px;padding:3px 10px;font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+main.shell{padding:25px 0 34px}.toolbar,.heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.toolbar p{color:var(--muted);font-size:.88rem}.actions{display:flex;gap:8px;flex-wrap:wrap}button,.upload{border:1px solid #9ab0b8;border-radius:8px;padding:7px 12px;background:white;color:var(--ink);font-weight:650;font-size:.88rem}.primary{background:#09695d;color:white;border-color:#09695d}.upload input{position:absolute;width:1px;height:1px;opacity:0}.upload{position:relative;display:inline-block}.alert{color:#912e28;margin-top:8px}.alert:empty{display:none}
+.checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:20px 0 17px}.check{text-align:left;padding:15px 16px 16px;border-radius:12px;min-height:126px;border-color:var(--line);font-weight:400;box-shadow:0 2px 5px #233c4410}.check:hover{border-color:#65998e}.check[aria-pressed=true]{border-color:#087264;box-shadow:inset 0 0 0 1px #087264;background:#f4fdfb}.check .eyebrow,.panel .eyebrow,.row .next{font-size:.71rem;letter-spacing:.10em;font-weight:800;text-transform:uppercase;color:var(--muted)}.check strong{display:block;font-size:1.02rem;margin:7px 0 8px}.tag{display:inline-block;border-radius:99px;font-size:.73rem;font-weight:800;padding:3px 9px;color:#425568;background:#eaf0f4}.tag.pass{color:var(--green);background:#d7f3e9}.tag.review{color:var(--amber);background:#fff0cf}.tag.partial{color:#674400;background:#fff0cf}
+.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:18px 20px 4px}.panel h2{font-size:1.45rem;letter-spacing:-.025em}.panel .summary{margin-top:7px;color:var(--muted)}.rows{margin-top:15px}.row{padding:11px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;font-size:.91rem;overflow-wrap:anywhere}.row strong{display:block}.row p{color:var(--muted)}.row .next{display:block}.empty{padding:12px 0;color:var(--muted)}
+footer{font-size:.83rem;color:var(--muted);margin-top:16px}.heading>div,.scope{min-width:0;overflow-wrap:anywhere}.reveal{animation:enter .25s ease-out both}@keyframes enter{from{transform:translateY(4px);opacity:.5}to{transform:translateY(0);opacity:1}}
+@media(max-width:660px){.shell{width:calc(100% - 28px)}.hero{padding:19px 0 26px}.mast{margin-bottom:19px}.checks{gap:6px}.check{padding:8px;text-align:left;min-height:100px}.check strong{font-size:.85rem}.check .eyebrow{font-size:.61rem}.check .tag{padding:2px 5px;font-size:.63rem}.row{grid-template-columns:1fr;gap:7px}.panel{padding:13px 13px 4px}.toolbar{gap:9px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="shell">
+<div class="mast"><span class="mark" aria-hidden="true">◆</span> AD DS Health Toolkit</div>
+<h1>Directory health at a glance</h1>
+<p>Check replication, controller discovery through DNS, and stale computer candidates from one read-only report.</p>
+<div class="meta"><span class="badge" id="source"></span><strong id="domain"></strong><span id="date"></span><span class="scope" id="scope"></span></div>
+</div></header>
+<main class="shell">
+<div class="toolbar"><p id="walkState" role="status">Select a check to see what to investigate next.</p><div class="actions">
+<button class="primary" type="button" id="walk" aria-pressed="false">Play sample walkthrough</button>
+<button type="button" id="sample" hidden>Back to sample</button>
+<label class="upload">Open local JSON<input type="file" id="file" accept=".json,application/json" aria-label="Open local JSON"></label>
+</div></div>
+<p id="error" class="alert" role="alert"></p>
+<nav class="checks" aria-label="Report checks" id="checks"></nav>
+<section class="panel" aria-labelledby="title" id="report">
+<div class="heading"><div><div class="eyebrow" id="step"></div><h2 id="title"></h2></div><span id="state" class="tag"></span></div>
+<p class="summary" id="summary"></p>
+<div class="rows" id="rows"></div>
+</section>
+<footer>Reports stay in this browser. A clean result is scoped to the observations collected; a review flag is not a remediation instruction.</footer>
+</main>
+<script id="sample-data" type="application/json">
+{
+  "schemaVersion": 1,
+  "source": "synthetic",
+  "domain": "corp.example.test",
+  "capturedAt": "2026-12-18T09:30:00Z",
+  "inactiveDays": 90,
+  "scope": "Single domain · 2 controllers · 1 workstation OU",
+  "checks": [
+    {"key":"replication","status":"review","summary":"One of two controllers reported a replication failure.","rows":[
+      {"subject":"DC-02 · Replication failure","detail":"Partner DC-01; result 1722; 3 failures.","action":"Check the partner’s connection and Directory Service logs."},
+      {"subject":"DC-01 · No failure returned","detail":"No current failure was reported by this query.","action":"Keep as baseline evidence; not a full replication health verdict."}
+    ]},
+    {"key":"dns","status":"pass","summary":"Both controllers appear in the selected resolver’s LDAP locator record.","rows":[
+      {"subject":"DC-01 · LDAP locator","detail":"Returned by the selected AD DNS resolver.","action":"No mismatch seen. A record alone does not prove service reachability."},
+      {"subject":"DC-02 · LDAP locator","detail":"Returned by the selected AD DNS resolver.","action":"No mismatch seen from this resolver."}
+    ]},
+    {"key":"computers","status":"review","summary":"Two enabled computer accounts meet the 90-day review threshold.","rows":[
+      {"subject":"WS-FIN-027 · Activity review","detail":"Replicated last sign-in: 2026-08-21.","action":"Check device ownership and recent activity before proposing cleanup."},
+      {"subject":"WS-OPS-014 · Missing sign-in stamp","detail":"Created before the review threshold; no replicated last sign-in was recorded.","action":"Confirm this is not a reserved build or offline workload."}
+    ]}
+  ]
+}
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const names = {replication:'Replication',dns:'DNS locator',computers:'Stale computers'};
+const states = {pass:'No issue seen',review:'Review',partial:'Partial',unknown:'Unknown'};
+const keys = Object.keys(names);
+const sample = JSON.parse($('sample-data').textContent);
+let report = sample, current = 0, timer = null, walkStep = 0;
+const text = (tag, value, className) => {
+  const node = document.createElement(tag);
+  node.textContent = value;
+  if (className) node.className = className;
+  return node;
+};
+function select(index, animate = true) {
+  current = index;
+  const key = keys[index];
+  const check = report.checks.find(item => item.key === key);
+  $('step').textContent = `Check 0${index + 1} / 03`;
+  $('title').textContent = names[key];
+  $('state').className = 'tag ' + check.status;
+  $('state').textContent = states[check.status];
+  $('summary').textContent = check.summary;
+  const rows = $('rows');
+  rows.replaceChildren();
+  for (const row of check.rows) {
+    const card = text('div','','row');
+    const observed = text('div','');
+    observed.append(text('strong',row.subject),text('p',row.detail));
+    const next = text('div','');
+    next.append(text('span','Next step','next'),text('p',row.action));
+    card.append(observed,next);
+    rows.append(card);
+  }
+  if (!check.rows.length) rows.append(text('p','No detail rows returned.','empty'));
+  Array.from($('checks').children).forEach((button, i) => button.setAttribute('aria-pressed',String(i === index)));
+  const panel = $('report');
+  panel.classList.remove('reveal');
+  if (animate) { void panel.offsetWidth; panel.classList.add('reveal'); }
+}
+function stop(message = 'Select a check to see what to investigate next.') {
+  if (timer !== null) window.clearTimeout(timer);
+  timer = null;
+  $('walk').textContent = 'Play sample walkthrough';
+  $('walk').setAttribute('aria-pressed','false');
+  $('walkState').textContent = message;
+}
+function display(data) {
+  stop();
+  report = data;
+  $('source').textContent = data.source === 'synthetic' ? 'Fictional sample' : 'Local collected report';
+  $('domain').textContent = data.domain;
+  $('date').textContent = new Date(data.capturedAt).toISOString().slice(0,16).replace('T',' ') + ' UTC';
+  $('scope').textContent = data.scope + ' · ' + data.inactiveDays + '-day threshold';
+  $('sample').hidden = data === sample;
+  $('walk').hidden = data !== sample;
+  const buttons = $('checks');
+  buttons.replaceChildren();
+  keys.forEach((key, index) => {
+    const check = data.checks.find(item => item.key === key);
+    const btn = text('button','','check');
+    btn.type = 'button';
+    btn.setAttribute('aria-controls','report');
+    btn.append(text('span','0' + (index+1),'eyebrow'), text('strong',names[key]), text('span',states[check.status],'tag ' + check.status));
+    btn.addEventListener('click',() => { stop(); select(index); });
+    buttons.append(btn);
+  });
+  select(0,false);
+}
+function walkthrough() {
+  select(walkStep);
+  $('walkState').textContent = 'Walkthrough ' + (walkStep + 1) + '/3: ' + names[keys[walkStep]];
+  timer = window.setTimeout(() => {
+    if (++walkStep < keys.length) walkthrough();
+    else stop('Walkthrough complete. Select any check to revisit it.');
+  },3200);
+}
+$('walk').addEventListener('click',() => {
+  if (timer !== null) { stop('Walkthrough paused.'); return; }
+  walkStep = 0;
+  $('walk').textContent = 'Pause walkthrough';
+  $('walk').setAttribute('aria-pressed','true');
+  walkthrough();
+});
+$('sample').addEventListener('click',() => { $('error').textContent = ''; display(sample); $('walk').focus(); });
+function validate(data) {
+  const str = (value, limit) => typeof value === 'string' && !!value.trim() && value.length <= limit;
+  if (!data || data.schemaVersion !== 1 || !['synthetic','collected'].includes(data.source) ||
+      !str(data.domain,253) || !str(data.scope,1024) || !str(data.capturedAt,40) ||
+      !Number.isFinite(Date.parse(data.capturedAt)) || !Number.isInteger(data.inactiveDays) ||
+      data.inactiveDays < 1 || data.inactiveDays > 3650 || !Array.isArray(data.checks) || data.checks.length !== 3) return false;
+  return keys.every(key => data.checks.filter(check => check?.key === key).length === 1) && data.checks.every(check =>
+    Object.hasOwn(states,check.status) && str(check.summary,2048) && Array.isArray(check.rows) && check.rows.length <= 10000 &&
+    check.rows.every(row => row && str(row.subject,2048) && str(row.detail,12000) && str(row.action,2048)));
+}
+let openSeq = 0;
+$('file').addEventListener('change',async event => {
+  const seq = ++openSeq;
+  const file = event.currentTarget.files[0];
+  event.currentTarget.value = '';
+  if (!file) return;
+  $('error').textContent = '';
+  try {
+    if (file.size > 8*1024*1024) throw new Error('size');
+    const data = JSON.parse((await file.text()).replace(/^\uFEFF/,''));
+    if (!validate(data)) throw new Error('schema');
+    if (seq === openSeq) { display(data); $('walkState').textContent = 'Local file opened. Select a check to review it.'; }
+  } catch (error) {
+    if (seq === openSeq) $('error').textContent = error.message === 'size' ? 'Choose a JSON report no larger than 8 MB.' : 'This file is not a valid AD DS Health Toolkit v1 report. The current view was not changed.';
+  }
+});
+display(sample);
+</script>
+</body>
+</html>
