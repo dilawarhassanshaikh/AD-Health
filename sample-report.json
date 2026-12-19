@@ -1,22 +1,131 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "source": "synthetic",
   "domain": "corp.example.test",
   "capturedAt": "2026-12-18T09:30:00Z",
   "inactiveDays": 90,
   "scope": "Single domain · 2 controllers · 1 workstation OU",
   "checks": [
-    {"key":"replication","status":"review","summary":"One of two controllers reported a replication failure.","rows":[
-      {"subject":"DC-02 · Replication failure","detail":"Partner DC-01; result 1722; 3 failures.","action":"Check the partner’s connection and Directory Service logs."},
-      {"subject":"DC-01 · No failure returned","detail":"No current failure was reported by this query.","action":"Keep as baseline evidence; not a full replication health verdict."}
-    ]},
-    {"key":"dns","status":"pass","summary":"Both controllers appear in the selected resolver’s LDAP locator record.","rows":[
-      {"subject":"DC-01 · LDAP locator","detail":"Returned by the selected AD DNS resolver.","action":"No mismatch seen. A record alone does not prove service reachability."},
-      {"subject":"DC-02 · LDAP locator","detail":"Returned by the selected AD DNS resolver.","action":"No mismatch seen from this resolver."}
-    ]},
-    {"key":"computers","status":"review","summary":"Two enabled computer accounts meet the 90-day review threshold.","rows":[
-      {"subject":"WS-FIN-027 · Activity review","detail":"Replicated last sign-in: 2026-08-21.","action":"Check device ownership and recent activity before proposing cleanup."},
-      {"subject":"WS-OPS-014 · Missing sign-in stamp","detail":"Created before the review threshold; no replicated last sign-in was recorded.","action":"Confirm this is not a reserved build or offline workload."}
-    ]}
+    {
+      "key": "replication",
+      "status": "review",
+      "summary": "One of two controllers reported a replication failure.",
+      "rows": [
+        {
+          "subject": "DC-02 · Replication failure",
+          "detail": "Partner DC-01; result 1722; 3 failures.",
+          "action": "Check the partner’s connection and Directory Service logs."
+        },
+        {
+          "subject": "DC-01 · No failure returned",
+          "detail": "No current failure was reported by this query.",
+          "action": "Keep as baseline evidence; not a full replication health verdict."
+        }
+      ]
+    },
+    {
+      "key": "dns",
+      "status": "pass",
+      "summary": "Both controllers appear in the selected resolver’s LDAP locator record.",
+      "rows": [
+        {
+          "subject": "DC-01 · LDAP locator",
+          "detail": "Returned by the selected AD DNS resolver.",
+          "action": "No mismatch seen. A record alone does not prove service reachability."
+        },
+        {
+          "subject": "DC-02 · LDAP locator",
+          "detail": "Returned by the selected AD DNS resolver.",
+          "action": "No mismatch seen from this resolver."
+        }
+      ]
+    },
+    {
+      "key": "computers",
+      "status": "review",
+      "summary": "Two enabled computer accounts meet the 90-day review threshold.",
+      "rows": [
+        {
+          "subject": "WS-FIN-027 · Activity review",
+          "detail": "Replicated last sign-in: 2026-08-21.",
+          "action": "Check device ownership and recent activity before proposing cleanup."
+        },
+        {
+          "subject": "WS-OPS-014 · Missing sign-in stamp",
+          "detail": "Created before the review threshold; no replicated last sign-in was recorded.",
+          "action": "Confirm this is not a reserved build or offline workload."
+        }
+      ]
+    },
+    {
+      "key": "legacy-auth",
+      "status": "partial",
+      "summary": "5 legacy authentication signals; one event source could not be queried.",
+      "coverage": "Fictional seven-day sample. Silence is not a pass: audit policy, log retention, and discovered endpoints affect coverage.",
+      "rows": [
+        {
+          "subject": "LAB\\svc-ledger",
+          "detail": "Possible NTLMv1: NTLM V1 label recorded; client 192.0.2.42.",
+          "action": "Confirm negotiation with the server and app owner; the label can be ambiguous.",
+          "evidence": "dc01.lab.example.test · Security 4624 · record 120"
+        },
+        {
+          "subject": "LAB\\svc-docs",
+          "detail": "Successful logon reported Windows Digest.",
+          "action": "Identify the workload and review Digest use and credential caching separately.",
+          "evidence": "files02.lab.example.test · Security 4624 · record 71"
+        },
+        {
+          "subject": "svc-batch",
+          "detail": "Kerberos service ticket used RC4-HMAC.",
+          "action": "Review the service, requester, and key availability before moving to AES.",
+          "evidence": "dc02.lab.example.test · Security 4769 · record 410"
+        },
+        {
+          "subject": "LAB\\svc-sync",
+          "detail": "Client attempted a cleartext LDAP simple bind.",
+          "action": "Confirm the app and test LDAP over TLS before enforcement.",
+          "evidence": "dc02.lab.example.test · Directory Service 2889 · record 45"
+        },
+        {
+          "subject": "192.0.2.90",
+          "detail": "SMBv1 connection attempt; no identity or successful access inferred.",
+          "action": "Confirm the client and move the dependency to SMB2/3.",
+          "evidence": "files02.lab.example.test · SMBServer Audit 3000 · record 91"
+        },
+        {
+          "subject": "files03.lab.example.test",
+          "detail": "Security log query unavailable; audit coverage is incomplete.",
+          "action": "Confirm log-read permissions or use central logs.",
+          "evidence": "Security · access denied"
+        }
+      ]
+    },
+    {
+      "key": "gpo-scope",
+      "status": "review",
+      "summary": "Default Domain Policy is linked at the root; an OU-only password setting needs review.",
+      "coverage": "Direct links and configured settings, not resultant policy. OU settings may intentionally govern local accounts.",
+      "rows": [
+        {
+          "subject": "Default Domain Policy",
+          "detail": "Enabled direct link at lab.example.test domain root.",
+          "action": "Keep domain-wide account policy at the root and validate precedence.",
+          "evidence": "GPMC direct root link · well-known GPO ID"
+        },
+        {
+          "subject": "Workstation password baseline",
+          "detail": "Minimum password age is configured on an OU-only GPO. This does not set the domain account default.",
+          "action": "Confirm the local-account intent. If meant for domain accounts, use the domain-root baseline and verify the effective policy.",
+          "evidence": "GPO Security Settings · OU=Workstations"
+        },
+        {
+          "subject": "Fine-grained password policy",
+          "detail": "User and group exceptions are separate from OU settings.",
+          "action": "For a named user, validate their resultant password policy before changing the domain baseline.",
+          "evidence": "Manual verification · Get-ADUserResultantPasswordPolicy"
+        }
+      ]
+    }
   ]
 }

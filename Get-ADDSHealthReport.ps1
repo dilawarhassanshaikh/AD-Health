@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Collects read-only AD DS replication, DNS locator, and stale computer checks.
+  Collects read-only AD DS health, GPO scope, and optional legacy authentication evidence.
 .DESCRIPTION
   Run on a domain-connected Windows admin workstation with the ActiveDirectory
   and DnsClient modules. The current Windows identity is used. The only write
@@ -16,7 +16,14 @@ param(
     [string]$DnsServer,
     [string]$SearchBase,
     [ValidateRange(30, 3650)] [int]$InactiveDays = 90,
-    [ValidateRange(1, 10000)] [int]$MaxComputers = 500
+    [ValidateRange(1, 10000)] [int]$MaxComputers = 500,
+    [switch]$IncludeLegacyAuth,
+    [ValidatePattern('^(?=.{1,253}$)[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*$')]
+    [ValidateCount(1, 30)] [string[]]$LegacyEventHosts,
+    [ValidateRange(1, 30)] [int]$LegacyLookbackDays = 7,
+    [ValidateRange(1, 50)] [int]$MaxLegacyEventsPerQuery = 25,
+    [ValidateRange(1, 5000)] [int]$MaxGpoOus = 250,
+    [ValidateRange(1, 1000)] [int]$MaxGpoReports = 150
 )
 Set-StrictMode -Version 3
 $ErrorActionPreference = 'Stop'
@@ -141,8 +148,19 @@ try {
     $cRows.Add((New-Row $Domain $_.Exception.Message 'Check directory read access and the optional search base.'))
 }
 
+. (Join-Path $PSScriptRoot 'LegacyAuth.ps1')
+. (Join-Path $PSScriptRoot 'Get-ADHAccountGpoScope.ps1')
+$dcNames = @($controllers | ForEach-Object { ([string]$_.HostName).TrimEnd('.') })
+$eventHosts = if ($LegacyEventHosts) { @($LegacyEventHosts) } else { @($dcNames | Sort-Object -Unique | Select-Object -First 30) }
+$legacy = Get-AdHealthLegacyAuth -Hosts $eventHosts -DomainControllers $dcNames -Days $LegacyLookbackDays -Limit $MaxLegacyEventsPerQuery -Enabled ([bool]$IncludeLegacyAuth)
+if ($IncludeLegacyAuth -and -not $LegacyEventHosts -and $dcNames.Count -gt 30) {
+    if ($legacy.status -ne 'unknown') { $legacy.status = 'partial' }
+    $legacy.coverage += ' Default discovery exceeded the 30-host limit. Run separately with explicitly approved hosts.'
+}
+$gpo = Get-ADHAccountGpoScope -Domain $Domain -MaxOus $MaxGpoOus -MaxGpos $MaxGpoReports
+
 $report = [ordered]@{
-    schemaVersion = 1
+    schemaVersion = 2
     source = 'collected'
     domain = $Domain
     capturedAt = $captured.ToString('o')
@@ -152,6 +170,8 @@ $report = [ordered]@{
         (New-Check 'replication' $rStatus $rSummary ($rRows.ToArray()))
         (New-Check 'dns' $dStatus $dSummary ($dRows.ToArray()))
         (New-Check 'computers' $cStatus $cSummary ($cRows.ToArray()))
+        $legacy
+        $gpo
     )
 }
 $json = $report | ConvertTo-Json -Depth 8
