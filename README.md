@@ -43,6 +43,8 @@ The collector limits each host/query to `-MaxLegacyEventsPerQuery` matching reco
 
 ## Read the findings
 
+If the report flags a controller, use [DCDiag](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/dcdiag) to narrow down the cause. Compare the **Replications** test with the replication findings and the **DNS** test with the locator results. Record access errors separately from failed tests.
+
 | Check | What it tells you | What it doesn't tell you |
 | --- | --- | --- |
 | **Replication** | Current failures returned per discovered controller; query errors are reported separately. | No current failures returned is not proof that every partition is current. |
